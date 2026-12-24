@@ -1,0 +1,39 @@
+{
+  "kind": "bars",
+  "title": "Storage headroom (sample)",
+  "subtitle": "Illustrative free space by volume. Re-render with real data from df.",
+  "items": [
+    {
+      "label": "System",
+      "value": 159,
+      "unit": "GB free",
+      "detail": "root volume",
+      "color": "green"
+    },
+    {
+      "label": "Projects",
+      "value": 96,
+      "unit": "GB free",
+      "detail": "secondary volume",
+      "color": "cyan"
+    },
+    {
+      "label": "Backups",
+      "value": 103,
+      "unit": "GB free",
+      "detail": "external volume",
+      "color": "amber"
+    },
+    {
+      "label": "Total",
+      "value": 358,
+      "unit": "GB free",
+      "detail": "sum of the rows above",
+      "color": "violet"
+    }
+  ],
+  "notes": [
+    "Sample values, not a real machine snapshot.",
+    "Colors are tokens (green, cyan, magenta, amber, red, violet), not CSS."
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "kind": "treemap",
+  "title": "codeviz source by lines",
+  "subtitle": "Real line counts from the renderer tree. Area is proportional to source size.",
+  "unit": "lines",
+  "root": {
+    "label": "codeviz",
+    "children": [
+      {
+        "label": "core",
+        "children": [
+          {
+            "label": "validate.mjs",
+            "value": 527
+          },
+          {
+            "label": "render.mjs",
+            "value": 82
+          },
+          {
+            "label": "util.mjs",
+            "value": 66
+          },
+          {
+            "label": "layout.mjs",
+            "value": 57
+          },
+          {
+            "label": "svg.mjs",
+            "value": 48
+          }
+        ]
+      },
+      {
+        "label": "kinds",
+        "children": [
+          {
+            "label": "graph.mjs",
+            "value": 243
+          },
+          {
+            "label": "flow.mjs",
+            "value": 220
+          },
+          {
+            "label": "uml-class.mjs",
+            "value": 269
+          },
+          {
+            "label": "uml-sequence.mjs",
+            "value": 188
+          },
+          {
+            "label": "treemap.mjs",
+            "value": 175
+          },
+          {
+            "label": "stats.mjs",
+            "value": 52
+          },
+          {
+            "label": "bars.mjs",
+            "value": 28
+          },
+          {
+            "label": "timeline.mjs",
+            "value": 25
+          }
+        ]
+      },
+      {
+        "label": "chrome",
+        "children": [
+          {
+            "label": "theme.mjs",
+            "value": 359
+          },
+          {
+            "label": "page.mjs",
+            "value": 51
+          }
+        ]
+      },
+      {
+        "label": "entry",
+        "children": [
+          {
+            "label": "bin/codeviz.mjs",
+            "value": 159
+          }
+        ]
+      }
+    ]
+  },
+  "notes": [
+    "Squarified layout is deterministic; groups are colored by top-level child order.",
+    "Hover a cell for the exact label and value."
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "kind": "graph",
+  "title": "codeviz module graph",
+  "subtitle": "Generated from the real import edges. Force layout is seeded, so this picture is stable.",
+  "nodes": [
+    {
+      "id": "bin",
+      "label": "bin/codeviz.mjs",
+      "group": "entry",
+      "size": 1.6,
+      "detail": "CLI: render, validate, kinds"
+    },
+    {
+      "id": "render",
+      "label": "render.mjs",
+      "group": "core",
+      "size": 1.8,
+      "detail": "registry + pipeline"
+    },
+    {
+      "id": "validate",
+      "label": "validate.mjs",
+      "group": "core",
+      "detail": "field-level validation errors"
+    },
+    {
+      "id": "util",
+      "label": "util.mjs",
+      "group": "core"
+    },
+    {
+      "id": "layout",
+      "label": "layout.mjs",
+      "group": "core",
+      "detail": "cycle breaking + longest-path ranks"
+    },
+    {
+      "id": "svg",
+      "label": "svg.mjs",
+      "group": "core"
+    },
+    {
+      "id": "page",
+      "label": "page.mjs",
+      "group": "chrome"
+    },
+    {
+      "id": "theme",
+      "label": "theme.mjs",
+      "group": "chrome",
+      "detail": "4 colorways, one stylesheet"
+    },
+    {
+      "id": "flow",
+      "label": "kinds/flow.mjs",
+      "group": "kinds"
+    },
+    {
+      "id": "graph",
+      "label": "kinds/graph.mjs",
+      "group": "kinds"
+    },
+    {
+      "id": "bars",
+      "label": "kinds/bars.mjs",
+      "group": "kinds"
+    },
+    {
+      "id": "treemap",
+      "label": "kinds/treemap.mjs",
+      "group": "kinds"
+    },
+    {
+      "id": "stats",
+      "label": "kinds/stats.mjs",
+      "group": "kinds"
+    },
+    {
+      "id": "timeline",
+      "label": "kinds/timeline.mjs",
+      "group": "kinds"
+    },
+    {
+      "id": "uml-class",
+      "label": "kinds/uml-class.mjs",
+      "group": "kinds"
+    },
+    {
+      "id": "uml-sequence",
+      "label": "kinds/uml-sequence.mjs",
+      "group": "kinds"
+    }
+  ],
+  "edges": [
+    {
+      "from": "bin",
+      "to": "render"
+    },
+    {
+      "from": "render",
+      "to": "validate"
+    },
+    {
+      "from": "render",
+      "to": "util"
+    },
+    {
+      "from": "render",
+      "to": "page"
+    },
+    {
+      "from": "render",
+      "to": "theme"
+    },
+    {
+      "from": "render",
+      "to": "flow"
+    },
+    {
+      "from": "render",
+      "to": "graph"
+    },
+    {
+      "from": "render",
+      "to": "bars"
+    },
+    {
+      "from": "render",
+      "to": "treemap"
+    },
+    {
+      "from": "render",
+      "to": "stats"
+    },
+    {
+      "from": "render",
+      "to": "timeline"
+    },
+    {
+      "from": "flow",
+      "to": "util"
+    },
+    {
+      "from": "flow",
+      "to": "svg"
+    },
+    {
+      "from": "flow",
+      "to": "layout"
+    },
+    {
+      "from": "graph",
+      "to": "util"
+    },
+    {
+      "from": "graph",
+      "to": "svg"
+    },
+    {
+      "from": "graph",
+      "to": "layout"
+    },
+    {
+      "from": "bars",
+      "to": "util"
+    },
+    {
+      "from": "treemap",
+      "to": "util"
+    },
+    {
+      "from": "treemap",
+      "to": "svg"
+    },
+    {
+      "from": "stats",
+      "to": "util"
+    },
+    {
+      "from": "timeline",
+      "to": "util"
+    },
+    {
+      "from": "page",
+      "to": "util"
+    },
+    {
+      "from": "page",
+      "to": "theme"
+    },
+    {
+      "from": "validate",
+      "to": "theme"
+    },
+    {
+      "from": "render",
+      "to": "uml-class"
+    },
+    {
+      "from": "render",
+      "to": "uml-sequence"
+    },
+    {
+      "from": "uml-class",
+      "to": "util"
+    },
+    {
+      "from": "uml-class",
+      "to": "svg"
+    },
+    {
+      "from": "uml-class",
+      "to": "layout"
+    },
+    {
+      "from": "uml-sequence",
+      "to": "util"
+    },
+    {
+      "from": "uml-sequence",
+      "to": "svg"
+    },
+    {
+      "from": "bin",
+      "to": "util"
+    }
+  ],
+  "notes": [
+    "Layout: deterministic force \u2014 phyllotaxis start, fixed iterations, normalized bounding box.",
+    "Hover a node to isolate its edges and neighbours."
+  ]
+}

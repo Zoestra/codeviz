@@ -1,0 +1,123 @@
+{
+  "kind": "uml-class",
+  "title": "codeviz renderer classes",
+  "subtitle": "Illustrative class model for a kind registry: interface, abstract base, concrete kinds.",
+  "classes": [
+    {
+      "id": "Renderer",
+      "label": "Renderer",
+      "stereotype": "interface",
+      "methods": [
+        "render(spec, ctx): Artifact"
+      ],
+      "detail": "One callable per visual kind."
+    },
+    {
+      "id": "Registry",
+      "label": "KindRegistry",
+      "attributes": [
+        "renderers: Map<Kind>"
+      ],
+      "methods": [
+        "register(kind: Kind)",
+        "dispatch(spec: Spec)"
+      ],
+      "detail": "Owns the kind instances and routes a validated spec."
+    },
+    {
+      "id": "Kind",
+      "label": "Kind",
+      "stereotype": "abstract",
+      "abstract": true,
+      "attributes": [
+        "name: string"
+      ],
+      "methods": [
+        "render(spec, ctx): Artifact"
+      ]
+    },
+    {
+      "id": "FlowKind",
+      "label": "FlowKind",
+      "methods": [
+        "render(spec, ctx): Artifact"
+      ]
+    },
+    {
+      "id": "GraphKind",
+      "label": "GraphKind",
+      "methods": [
+        "render(spec, ctx): Artifact"
+      ]
+    },
+    {
+      "id": "TreemapKind",
+      "label": "TreemapKind",
+      "methods": [
+        "render(spec, ctx): Artifact"
+      ]
+    },
+    {
+      "id": "Spec",
+      "label": "Spec",
+      "attributes": [
+        "kind: string",
+        "title: string",
+        "notes: string[]"
+      ],
+      "methods": [
+        "validate(): string[]"
+      ],
+      "detail": "The JSON object authored by the subagent."
+    }
+  ],
+  "relationships": [
+    {
+      "from": "Kind",
+      "to": "Renderer",
+      "type": "realization"
+    },
+    {
+      "from": "FlowKind",
+      "to": "Kind",
+      "type": "inheritance"
+    },
+    {
+      "from": "GraphKind",
+      "to": "Kind",
+      "type": "inheritance"
+    },
+    {
+      "from": "TreemapKind",
+      "to": "Kind",
+      "type": "inheritance"
+    },
+    {
+      "from": "Registry",
+      "to": "Kind",
+      "type": "composition",
+      "label": "renders",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*"
+    },
+    {
+      "from": "Registry",
+      "to": "Spec",
+      "type": "association",
+      "label": "dispatches",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "1",
+      "navigable": true
+    },
+    {
+      "from": "Kind",
+      "to": "Spec",
+      "type": "dependency",
+      "label": "reads"
+    }
+  ],
+  "notes": [
+    "Relationship arrows: hollow triangle = inheritance/realization, filled diamond = composition, open arrow = dependency/navigable association.",
+    "Layout is layered: parents and owners above children and parts."
+  ]
+}

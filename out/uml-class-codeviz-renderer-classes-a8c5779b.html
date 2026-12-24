@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en" data-theme="daemon-mk2" data-motion="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>codeviz renderer classes</title>
+<meta name="description" content="codeviz renderer classes. Illustrative class model for a kind registry: interface, abstract base, concrete kinds. (uml-class diagram)">
+<style>:root{
+  --bg:#040a10;--bg2:#14101f;--fg:#c6f1f6;--muted:#7fbdc7;--dim:#355d65;
+  --accent:#5df4fe;--accent2:#1ac5b0;--accent3:#e455ae;
+  --warn:#fdf500;--bad:#fb3048;--violet:#9370db;--grid:rgba(93,244,254,.05);
+  --c-green:#28c775;--c-cyan:#5df4fe;--c-magenta:#e455ae;
+  --c-amber:#fdf500;--c-red:#fb3048;--c-violet:#9370db;
+  --font:"FiraCode Nerd Font Mono","Fira Code",ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--bg);color-scheme:dark}
+body{
+  margin:0;min-height:100vh;color:var(--fg);font-family:var(--font);line-height:1.45;
+  background:
+    radial-gradient(1100px 520px at 50% -10%, color-mix(in srgb,var(--accent) 9%, transparent), transparent 62%),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+    linear-gradient(90deg,var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+.scanlines{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.42;
+  background:repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.17) 2px 3px)}
+.vignette{position:fixed;inset:0;pointer-events:none;z-index:49;box-shadow:inset 0 0 190px rgba(0,0,0,.85)}
+.wrap{max-width:1180px;margin:0 auto;padding:34px 24px 46px;position:relative;z-index:1}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--accent)}
+.eyebrow::before{content:"";display:inline-block;width:22px;height:2px;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.eyebrow .sep{color:var(--dim)}
+h1{font-size:clamp(21px,3vw,30px);line-height:1.2;letter-spacing:.02em;margin:12px 0 6px;font-weight:700;
+  text-shadow:0 0 22px color-mix(in srgb,var(--accent) 35%, transparent)}
+.sub{color:var(--muted);font-size:14px;margin:0 0 18px;max-width:82ch;white-space:pre-wrap}
+.btn{flex:none;background:transparent;border:1px solid color-mix(in srgb,var(--accent) 30%, var(--dim));color:var(--muted);
+  font:inherit;font-size:10px;letter-spacing:.16em;text-transform:uppercase;padding:7px 11px;cursor:pointer;margin-top:6px}
+.btn:hover{color:var(--accent);border-color:var(--accent);box-shadow:0 0 14px color-mix(in srgb,var(--accent) 25%, transparent)}
+.panel{position:relative;margin-top:10px;padding:22px;
+  border:1px solid color-mix(in srgb,var(--accent) 26%, transparent);
+  background:linear-gradient(180deg, color-mix(in srgb,var(--bg2) 92%, transparent), color-mix(in srgb,var(--bg) 94%, transparent));
+  box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 0 44px color-mix(in srgb,var(--accent) 7%, transparent),
+    inset 0 0 70px color-mix(in srgb,var(--accent) 3%, transparent);
+  clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+.panel::before{content:"";position:absolute;inset:5px;pointer-events:none;
+  border:1px solid color-mix(in srgb,var(--accent) 10%, transparent);
+  clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))}
+.notes{margin-top:14px;display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:11px}
+.notes span::before{content:"\25B8 ";color:var(--accent)}
+.foot{margin-top:16px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  color:var(--dim);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+.spec{margin-top:16px;font-size:11px;color:var(--muted)}
+.spec summary{cursor:pointer;letter-spacing:.16em;text-transform:uppercase;font-size:10px;color:var(--dim)}
+.spec summary:hover{color:var(--accent)}
+.spec pre{margin:8px 0 0;max-height:360px;overflow:auto;background:#020507;border:1px solid rgba(255,255,255,.06);
+  padding:12px;color:#9fd0b6;font-size:11px;line-height:1.5}
+svg{font-family:var(--font)}
+svg[data-graph]{display:block;width:100%;height:auto;overflow:visible}
+
+/* nodes + edges -------------------------------------------------------- */
+.node{cursor:pointer;animation:nodeIn .45s ease backwards;animation-delay:calc(var(--i) * 38ms)}
+.node .shape{fill:color-mix(in srgb,var(--accent) 8%, transparent);stroke:var(--accent);stroke-width:1.25;
+  filter:url(#glow);transition:fill .18s, stroke-width .18s}
+.node:hover .shape{fill:color-mix(in srgb,var(--accent) 18%, transparent);stroke-width:1.9}
+.node .nlabel{fill:var(--fg);font-size:13px;font-weight:600;pointer-events:none}
+.node .ndetail{fill:var(--muted);font-size:10.5px;pointer-events:none}
+.node.kind-decision .shape{fill:color-mix(in srgb,var(--warn) 9%, transparent);stroke:var(--warn)}
+.node.kind-decision .nlabel{fill:#ffe7b3}
+.node.kind-io .shape{fill:color-mix(in srgb,var(--accent2) 8%, transparent);stroke:var(--accent2)}
+.node.kind-code .shape{fill:color-mix(in srgb,var(--violet) 9%, transparent);stroke:var(--violet)}
+.node.kind-start .shape,.node.kind-end .shape{fill:color-mix(in srgb,var(--accent3) 10%, transparent);stroke:var(--accent3);stroke-width:1.6}
+.node.kind-end .nlabel{letter-spacing:.06em}
+.edge{fill:none;stroke:var(--accent);stroke-width:1.3;stroke-dasharray:1;stroke-dashoffset:0;
+  animation:draw .9s ease backwards;animation-delay:calc(.18s + var(--i) * 55ms);transition:opacity .18s, stroke-width .18s}
+.edge.e-yes{stroke:var(--accent)}
+.edge.e-no{stroke:var(--warn)}
+.edge.e-error{stroke:var(--bad)}
+.edge.e-back{stroke:var(--accent2)}
+.elabel{fill:var(--muted);font-size:10.5px;letter-spacing:.04em}
+.elabel-bg{fill:var(--bg);opacity:.88}
+.graph-legend{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 12px;font-size:11px;color:var(--muted)}
+.graph-legend .lg{display:inline-flex;align-items:center;gap:6px}
+.graph-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gc,var(--accent));box-shadow:0 0 8px var(--gc,var(--accent))}
+.graph-svg .node .shape{fill:color-mix(in srgb,var(--gc,var(--accent)) 14%, transparent);stroke:var(--gc,var(--accent))}
+.graph-svg .node .nlabel{font-size:12px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+
+/* UML class ------------------------------------------------------------ */
+.uml-rel.rel-association{stroke:var(--accent)}
+.uml-rel.rel-inheritance{stroke:var(--accent)}
+.uml-rel.rel-realization{stroke:var(--accent2)}
+.uml-rel.rel-composition{stroke:var(--accent3)}
+.uml-rel.rel-aggregation{stroke:var(--warn)}
+.uml-rel.rel-dependency{stroke:var(--muted)}
+.uml-dashed{stroke-dasharray:6 5;animation:none !important}
+.uml-box .shape{fill:color-mix(in srgb,var(--accent) 5%, transparent);stroke:var(--accent)}
+.uml-box .uml-head{fill:color-mix(in srgb,var(--accent) 13%, transparent)}
+.uml-box .uml-name{fill:var(--fg);font-size:13px;font-weight:700}
+.uml-box .uml-name.abstract{font-style:italic}
+.uml-box .uml-stereo{fill:var(--muted);font-size:10px;letter-spacing:.04em}
+.uml-box .uml-member{fill:var(--muted);font-size:11px}
+.uml-box .uml-sep{stroke:color-mix(in srgb,var(--accent) 32%, transparent);stroke-width:1}
+.uml-mult{fill:var(--muted);font-size:10.5px;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+
+/* UML sequence --------------------------------------------------------- */
+.seq-lifeline{fill:none;stroke:var(--gc,var(--dim));opacity:.4;stroke-width:1.1;stroke-dasharray:4 6}
+.seq-msg{stroke:var(--accent);stroke-width:1.5}
+.seq-msg.return{stroke:var(--accent2);stroke-dasharray:6 4;animation:none !important}
+.seq-msg-label{fill:var(--fg);font-size:11.5px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;
+  animation:rise .4s ease backwards;animation-delay:calc(.2s + var(--i) * 55ms)}
+.seq-head .seq-box{fill:color-mix(in srgb,var(--gc,var(--accent)) 9%, transparent);stroke:var(--gc,var(--accent));filter:url(#glow)}
+.seq-head .seq-name{fill:var(--fg);font-size:13px;font-weight:700}
+.seq-head .seq-kind{fill:var(--muted);font-size:10px;letter-spacing:.05em}
+.seq-frame-border{fill:none;stroke:var(--accent2);stroke-width:1;stroke-dasharray:6 4;opacity:.75}
+.seq-frame-tab{fill:color-mix(in srgb,var(--accent2) 16%, var(--bg));stroke:var(--accent2);stroke-width:1}
+.seq-frame-title{fill:var(--accent2);font-size:10.5px;font-weight:700;letter-spacing:.05em}
+svg[data-graph].has-focus .edge.is-dim{opacity:.07}
+svg[data-graph].has-focus .edge.is-hot{opacity:1;stroke-width:2.2}
+svg[data-graph].has-focus .node.is-dim{opacity:.16}
+svg[data-graph].has-focus .node.is-hot .shape{stroke-width:2.3;fill:color-mix(in srgb,var(--accent) 20%, transparent)}
+svg[data-graph].has-focus .node.is-adjacent .shape{stroke-width:1.8}
+.graph-legend text{fill:var(--muted);font-size:10.5px}
+.graph-legend rect{stroke-width:1}
+
+/* bars ----------------------------------------------------------------- */
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar-row{display:grid;grid-template-columns:minmax(110px,25%) 1fr minmax(72px,auto);gap:14px;align-items:center}
+.bar-label{font-size:13px;color:var(--fg);overflow-wrap:anywhere}
+.bar-detail{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+.bar-track{height:20px;background:rgba(255,255,255,.028);border:1px solid rgba(255,255,255,.08);position:relative;overflow:hidden}
+.bar-track::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg, transparent 0 9.8%, rgba(255,255,255,.05) 9.8% 10%)}
+.bar-fill{height:100%;width:var(--w);background:linear-gradient(90deg, color-mix(in srgb,var(--bc,var(--accent)) 45%, transparent), var(--bc,var(--accent)));
+  box-shadow:0 0 16px color-mix(in srgb,var(--bc,var(--accent)) 45%, transparent);position:relative;
+  animation:grow .85s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i) * 70ms)}
+.bar-fill::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg, rgba(0,0,0,.25) 0 2px, transparent 2px 6px)}
+.bar-row:hover .bar-fill{filter:brightness(1.3)}
+.bar-val{text-align:right;font-size:13px;color:var(--fg);white-space:nowrap}
+.c-green{--bc:var(--c-green)}.c-cyan{--bc:var(--c-cyan)}.c-magenta{--bc:var(--c-magenta)}
+.c-amber{--bc:var(--c-amber)}.c-red{--bc:var(--c-red)}.c-violet{--bc:var(--c-violet)}
+
+/* stats ---------------------------------------------------------------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.stat{position:relative;overflow:hidden;padding:14px 16px 12px;background:linear-gradient(160deg, color-mix(in srgb,var(--accent) 6%, transparent), transparent 70%);
+  border:1px solid rgba(255,255,255,.08);animation:rise .5s ease backwards;animation-delay:calc(var(--i) * 60ms)}
+.stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.stat-label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.stat-value{font-size:27px;font-weight:700;line-height:1.15;margin-top:5px;color:var(--fg);text-shadow:0 0 18px color-mix(in srgb,var(--accent) 35%, transparent);overflow-wrap:anywhere}
+.stat-value.long{font-size:19px}
+.stat-value small{font-size:13px;font-weight:400;color:var(--muted);margin-left:4px;text-shadow:none}
+.stat-delta{font-size:11px;margin-top:4px}.stat-delta.up{color:var(--accent)}.stat-delta.down{color:var(--bad)}.stat-delta.flat{color:var(--muted)}
+.stat-detail{font-size:11px;color:var(--muted);margin-top:5px;white-space:pre-wrap}
+.stat-spark{display:block;width:100%;height:34px;margin-top:9px;overflow:visible}
+.stat-spark polyline{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:1;stroke-dashoffset:0;animation:draw .9s ease backwards;animation-delay:calc(.25s + var(--i) * 60ms)}
+.stat-spark path{fill:color-mix(in srgb,var(--accent) 16%, transparent)}
+
+/* timeline ------------------------------------------------------------- */
+.timeline{display:flex;flex-direction:column}
+.tl-item{display:grid;grid-template-columns:104px 22px 1fr;gap:10px;padding:9px 0;animation:rise .5s ease backwards;animation-delay:calc(var(--i) * 65ms)}
+.tl-time{font-size:11px;color:var(--muted);text-align:right;padding-top:3px;white-space:nowrap}
+.tl-rail{position:relative}
+.tl-rail::before{content:"";position:absolute;left:50%;top:0;bottom:-9px;width:1px;transform:translateX(-50%);
+  background:linear-gradient(var(--dim), color-mix(in srgb,var(--accent) 70%, var(--dim)) 45%, var(--dim))}
+.tl-item:last-child .tl-rail::before{bottom:52%}
+.tl-dot{position:absolute;left:50%;top:4px;width:9px;height:9px;border-radius:50%;transform:translateX(-50%);background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.tl-label{font-size:13px;color:var(--fg)}
+.tl-detail{font-size:11px;color:var(--muted);margin-top:2px;white-space:pre-wrap}
+.tl-item.k-ok .tl-dot{background:var(--accent)}
+.tl-item.k-warn .tl-dot{background:var(--warn);box-shadow:0 0 12px var(--warn)}
+.tl-item.k-error .tl-dot{background:var(--bad);box-shadow:0 0 12px var(--bad)}
+.tl-item.k-start .tl-dot{background:var(--accent2);box-shadow:0 0 12px var(--accent2)}
+.tl-item.k-end .tl-dot{background:var(--accent3);box-shadow:0 0 12px var(--accent3)}
+
+/* treemap -------------------------------------------------------------- */
+.tm-svg{display:block;width:100%;height:auto}
+.tm-cell{animation:tmIn .5s ease backwards;animation-delay:calc(var(--i) * 14ms)}
+.tm-cell:hover{filter:brightness(1.3)}
+.tm-leaf-label{fill:var(--fg);font-size:12px;font-weight:600;pointer-events:none}
+.tm-leaf-val{fill:var(--muted);font-size:10.5px;pointer-events:none}
+.tm-group-label{fill:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase;pointer-events:none}
+.tm-frame{fill:none;stroke:color-mix(in srgb,var(--accent) 35%, transparent);stroke-width:1}
+
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes nodeIn{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@keyframes grow{from{width:0}to{width:var(--w)}}
+@keyframes tmIn{from{opacity:0}to{opacity:1}}
+
+@media (prefers-reduced-motion: reduce){*{animation:none !important}}
+html[data-motion="off"] *{animation:none !important}
+
+@media (max-width:680px){
+  .wrap{padding:22px 14px 34px}
+  .panel{padding:14px}
+  .bar-row{grid-template-columns:1fr;gap:6px}
+  .bar-val{text-align:left}
+  .tl-item{grid-template-columns:74px 18px 1fr}
+}
+
+/* Daemon MK2 structural skin: maroon surfaces, cyan phosphor, red warning rails. */
+body{
+  background:
+    radial-gradient(1100px 700px at 8% -10%, rgba(51,19,25,.92), transparent 62%),
+    radial-gradient(900px 640px at 102% 108%, rgba(12,58,62,.42), transparent 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+    linear-gradient(180deg,#1a0c12 0%,#210e15 55%,#180a10 100%);
+  text-shadow:0 0 14px rgba(93,244,254,.08);
+}
+body::before{
+  content:"";position:fixed;inset:0 0 auto;height:2px;z-index:60;pointer-events:none;
+  background:linear-gradient(90deg,transparent 0%,#fb3048 12%,#ff5048 26%,#5df4fe 50%,#ff5048 74%,#fb3048 88%,transparent 100%);
+  box-shadow:0 0 14px rgba(251,48,72,.6);
+  animation:mk2-rail 7s ease-in-out infinite;
+}
+.scanlines{opacity:.55;background:repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 4px)}
+.vignette{box-shadow:inset 0 0 190px rgba(0,0,0,.55)}
+h1{font-family:'Orbitron','Rajdhani',var(--font);letter-spacing:.04em;color:#5df4fe;text-shadow:0 0 18px rgba(93,244,254,.28)}
+.panel{border-color:rgba(251,49,72,.55);
+  background:linear-gradient(180deg, rgba(20,16,31,.94), rgba(10,7,16,.94));
+  box-shadow:0 0 0 .5px rgba(251,49,72,.45),0 14px 48px -22px rgba(251,48,72,.75),inset 0 0 36px rgba(93,244,254,.06);
+}
+.panel::before{border-color:rgba(93,244,254,.12)}
+.btn:hover{color:#fb3048;border-color:#fb3048;box-shadow:0 0 14px rgba(251,48,72,.3)}
+.spec pre{border-color:rgba(93,244,254,.18);box-shadow:inset 3px 0 0 var(--bad),0 0 24px -12px rgba(251,48,72,.6)}
+::selection{background:#355d65;color:#eafeff;text-shadow:none}
+@keyframes mk2-rail{0%,100%{opacity:.72}50%{opacity:1}}
+html[data-motion="off"] body::before{animation:none !important}
+@media (prefers-reduced-motion: reduce){body::before{animation:none !important}}
+</style>
+</head>
+<body>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<main class="wrap">
+<header class="hdr">
+  <div>
+    <div class="eyebrow"><span>codeviz</span><span class="sep">//</span><span>uml-class</span><span class="sep">//</span><span>daemon-mk2</span></div>
+    <h1>codeviz renderer classes</h1>
+    <p class="sub">Illustrative class model for a kind registry: interface, abstract base, concrete kinds.</p>
+  </div>
+  <button class="btn" id="motion" type="button">motion: on</button>
+</header>
+<section class="panel" aria-label="codeviz renderer classes. Illustrative class model for a kind registry: interface, abstract base, concrete kinds. (uml-class diagram)">
+<svg data-graph class="uml-svg" viewBox="0 0 1040.6 592" role="img" aria-label="codeviz renderer classes. Illustrative class model for a kind registry: interface, abstract base, concrete kinds. (uml-class diagram)" preserveAspectRatio="xMidYMid meet"><defs><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><marker id="uml-tri" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="10" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="var(--bg)" stroke="context-stroke" stroke-width="1.2"/></marker><marker id="uml-open" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="10" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,4 L0,8" fill="none" stroke="context-stroke" stroke-width="1.4"/></marker><marker id="uml-diamond-filled" viewBox="0 0 10 8" refX="0" refY="4" markerWidth="10" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,4 L5,0 L10,4 L5,8 Z" fill="context-stroke"/></marker><marker id="uml-diamond-hollow" viewBox="0 0 10 8" refX="0" refY="4" markerWidth="10" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,4 L5,0 L10,4 L5,8 Z" fill="var(--bg)" stroke="context-stroke" stroke-width="1.2"/></marker></defs><path class="edge uml-rel rel-realization uml-dashed" d="M 520.3 237 C 520.3 187.275, 408.29999999999995 176.225, 408.29999999999995 126.5" marker-end="url(#uml-tri)" data-edge="0" data-source="Kind" data-target="Renderer" style="--i:0"><title>realization</title></path><path class="edge uml-rel rel-inheritance" d="M 138.1 464.5 C 138.1 408.475, 520.3 396.025, 520.3 340" marker-end="url(#uml-tri)" pathLength="1" data-edge="1" data-source="FlowKind" data-target="Kind" style="--i:1"><title>inheritance</title></path><path class="edge uml-rel rel-inheritance" d="M 408.29999999999995 464.5 C 408.29999999999995 408.475, 520.3 396.025, 520.3 340" marker-end="url(#uml-tri)" pathLength="1" data-edge="2" data-source="GraphKind" data-target="Kind" style="--i:2"><title>inheritance</title></path><path class="edge uml-rel rel-inheritance" d="M 678.5 464.5 C 678.5 408.475, 520.3 396.025, 520.3 340" marker-end="url(#uml-tri)" pathLength="1" data-edge="3" data-source="TreemapKind" data-target="Kind" style="--i:3"><title>inheritance</title></path><path class="edge uml-rel rel-composition" d="M 655.3999999999999 141 C 655.3999999999999 184.2, 520.3 193.8, 520.3 237" marker-start="url(#uml-diamond-filled)" pathLength="1" data-edge="4" data-source="Registry" data-target="Kind" style="--i:4"><title>composition: renders</title></path><path class="edge uml-rel rel-association" d="M 655.3999999999999 141 C 655.3999999999999 273.75, 925.5999999999999 303.25, 925.5999999999999 436" marker-end="url(#uml-open)" pathLength="1" data-edge="5" data-source="Registry" data-target="Spec" style="--i:5"><title>association: dispatches</title></path><path class="edge uml-rel rel-dependency uml-dashed" d="M 520.3 340 C 520.3 383.2, 925.5999999999999 392.8, 925.5999999999999 436" marker-end="url(#uml-open)" data-edge="6" data-source="Kind" data-target="Spec" style="--i:6"><title>dependency: reads</title></path><g class="elabel-g"><rect class="elabel-bg" x="559.8" y="180" width="56.1" height="16" rx="2"/><text class="elabel" x="587.8499999999999" y="192.5" text-anchor="middle">renders</text></g><g class="elabel-g"><rect class="elabel-bg" x="753" y="279.5" width="75" height="16" rx="2"/><text class="elabel" x="790.5" y="292" text-anchor="middle">dispatches</text></g><g class="elabel-g"><rect class="elabel-bg" x="701.2" y="379" width="43.5" height="16" rx="2"/><text class="elabel" x="722.95" y="391.5" text-anchor="middle">reads</text></g><text class="uml-mult" x="663.3999999999999" y="156" text-anchor="start">1</text><text class="uml-mult" x="528.3" y="230" text-anchor="start">0..*</text><text class="uml-mult" x="663.3999999999999" y="156" text-anchor="start">1</text><text class="uml-mult" x="933.5999999999999" y="429" text-anchor="start">1</text><g class="node uml-box" data-node="Renderer" transform="translate(408.29999999999995 88.5)" style="--i:0"><title>Renderer «interface»
+
+render(spec, ctx): Artifact
+
+One callable per visual kind.</title><rect class="shape" x="-102.1" y="-38" width="204.2" height="76" rx="5"/><rect class="uml-head" x="-101.1" y="-37" width="202.2" height="48" rx="4"/><text class="uml-stereo" x="-90.1" y="-20">«interface»</text><text class="uml-name" x="-90.1" y="-2">Renderer</text><line class="uml-sep" x1="-102.1" x2="102.1" y1="11" y2="11"/><text class="uml-member" x="-90.1" y="28">render(spec, ctx): Artifact</text></g><g class="node uml-box" data-node="Registry" transform="translate(655.3999999999999 88.5)" style="--i:1"><title>KindRegistry
+
+renderers: Map&lt;Kind&gt;
+
+register(kind: Kind)
+dispatch(spec: Spec)
+
+Owns the kind instances and routes a validated spec.</title><rect class="shape" x="-79" y="-52.5" width="158" height="105" rx="5"/><rect class="uml-head" x="-78" y="-51.5" width="156" height="35" rx="4"/><text class="uml-name" x="-67" y="-29.5">KindRegistry</text><line class="uml-sep" x1="-79" x2="79" y1="-16.5" y2="-16.5"/><text class="uml-member" x="-67" y="0.5">renderers: Map&lt;Kind&gt;</text><line class="uml-sep" x1="-79" x2="79" y1="10.5" y2="10.5"/><text class="uml-member" x="-67" y="27.5">register(kind: Kind)</text><text class="uml-member" x="-67" y="42.5">dispatch(spec: Spec)</text></g><g class="node uml-box" data-node="Kind" transform="translate(520.3 288.5)" style="--i:2"><title>Kind «abstract»
+
+name: string
+
+render(spec, ctx): Artifact</title><rect class="shape" x="-102.1" y="-51.5" width="204.2" height="103" rx="5"/><rect class="uml-head" x="-101.1" y="-50.5" width="202.2" height="48" rx="4"/><text class="uml-stereo" x="-90.1" y="-33.5">«abstract»</text><text class="uml-name abstract" x="-90.1" y="-15.5">Kind</text><line class="uml-sep" x1="-102.1" x2="102.1" y1="-2.5" y2="-2.5"/><text class="uml-member" x="-90.1" y="14.5">name: string</text><line class="uml-sep" x1="-102.1" x2="102.1" y1="24.5" y2="24.5"/><text class="uml-member" x="-90.1" y="41.5">render(spec, ctx): Artifact</text></g><g class="node uml-box" data-node="FlowKind" transform="translate(138.1 496)" style="--i:3"><title>FlowKind
+
+render(spec, ctx): Artifact</title><rect class="shape" x="-102.1" y="-31.5" width="204.2" height="63" rx="5"/><rect class="uml-head" x="-101.1" y="-30.5" width="202.2" height="35" rx="4"/><text class="uml-name" x="-90.1" y="-8.5">FlowKind</text><line class="uml-sep" x1="-102.1" x2="102.1" y1="4.5" y2="4.5"/><text class="uml-member" x="-90.1" y="21.5">render(spec, ctx): Artifact</text></g><g class="node uml-box" data-node="GraphKind" transform="translate(408.29999999999995 496)" style="--i:4"><title>GraphKind
+
+render(spec, ctx): Artifact</title><rect class="shape" x="-102.1" y="-31.5" width="204.2" height="63" rx="5"/><rect class="uml-head" x="-101.1" y="-30.5" width="202.2" height="35" rx="4"/><text class="uml-name" x="-90.1" y="-8.5">GraphKind</text><line class="uml-sep" x1="-102.1" x2="102.1" y1="4.5" y2="4.5"/><text class="uml-member" x="-90.1" y="21.5">render(spec, ctx): Artifact</text></g><g class="node uml-box" data-node="TreemapKind" transform="translate(678.5 496)" style="--i:5"><title>TreemapKind
+
+render(spec, ctx): Artifact</title><rect class="shape" x="-102.1" y="-31.5" width="204.2" height="63" rx="5"/><rect class="uml-head" x="-101.1" y="-30.5" width="202.2" height="35" rx="4"/><text class="uml-name" x="-90.1" y="-8.5">TreemapKind</text><line class="uml-sep" x1="-102.1" x2="102.1" y1="4.5" y2="4.5"/><text class="uml-member" x="-90.1" y="21.5">render(spec, ctx): Artifact</text></g><g class="node uml-box" data-node="Spec" transform="translate(925.5999999999999 496)" style="--i:6"><title>Spec
+
+kind: string
+title: string
+notes: string[]
+
+validate(): string[]
+
+The JSON object authored by the subagent.</title><rect class="shape" x="-79" y="-60" width="158" height="120" rx="5"/><rect class="uml-head" x="-78" y="-59" width="156" height="35" rx="4"/><text class="uml-name" x="-67" y="-37">Spec</text><line class="uml-sep" x1="-79" x2="79" y1="-24" y2="-24"/><text class="uml-member" x="-67" y="-7">kind: string</text><text class="uml-member" x="-67" y="8">title: string</text><text class="uml-member" x="-67" y="23">notes: string[]</text><line class="uml-sep" x1="-79" x2="79" y1="33" y2="33"/><text class="uml-member" x="-67" y="50">validate(): string[]</text></g></svg>
+</section>
+<footer class="notes"><span>Relationship arrows: hollow triangle = inheritance/realization, filled diamond = composition, open arrow = dependency/navigable association.</span><span>Layout is layered: parents and owners above children and parts.</span></footer>
+<div class="foot"><span>codeviz // deterministic</span><span>spec a8c5779b</span></div>
+<details class="spec">
+  <summary>agent view // spec</summary>
+  <pre>{
+  &quot;kind&quot;: &quot;uml-class&quot;,
+  &quot;title&quot;: &quot;codeviz renderer classes&quot;,
+  &quot;subtitle&quot;: &quot;Illustrative class model for a kind registry: interface, abstract base, concrete kinds.&quot;,
+  &quot;classes&quot;: [
+    {
+      &quot;id&quot;: &quot;Renderer&quot;,
+      &quot;label&quot;: &quot;Renderer&quot;,
+      &quot;stereotype&quot;: &quot;interface&quot;,
+      &quot;methods&quot;: [
+        &quot;render(spec, ctx): Artifact&quot;
+      ],
+      &quot;detail&quot;: &quot;One callable per visual kind.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;Registry&quot;,
+      &quot;label&quot;: &quot;KindRegistry&quot;,
+      &quot;attributes&quot;: [
+        &quot;renderers: Map&lt;Kind&gt;&quot;
+      ],
+      &quot;methods&quot;: [
+        &quot;register(kind: Kind)&quot;,
+        &quot;dispatch(spec: Spec)&quot;
+      ],
+      &quot;detail&quot;: &quot;Owns the kind instances and routes a validated spec.&quot;
+    },
+    {
+      &quot;id&quot;: &quot;Kind&quot;,
+      &quot;label&quot;: &quot;Kind&quot;,
+      &quot;stereotype&quot;: &quot;abstract&quot;,
+      &quot;abstract&quot;: true,
+      &quot;attributes&quot;: [
+        &quot;name: string&quot;
+      ],
+      &quot;methods&quot;: [
+        &quot;render(spec, ctx): Artifact&quot;
+      ]
+    },
+    {
+      &quot;id&quot;: &quot;FlowKind&quot;,
+      &quot;label&quot;: &quot;FlowKind&quot;,
+      &quot;methods&quot;: [
+        &quot;render(spec, ctx): Artifact&quot;
+      ]
+    },
+    {
+      &quot;id&quot;: &quot;GraphKind&quot;,
+      &quot;label&quot;: &quot;GraphKind&quot;,
+      &quot;methods&quot;: [
+        &quot;render(spec, ctx): Artifact&quot;
+      ]
+    },
+    {
+      &quot;id&quot;: &quot;TreemapKind&quot;,
+      &quot;label&quot;: &quot;TreemapKind&quot;,
+      &quot;methods&quot;: [
+        &quot;render(spec, ctx): Artifact&quot;
+      ]
+    },
+    {
+      &quot;id&quot;: &quot;Spec&quot;,
+      &quot;label&quot;: &quot;Spec&quot;,
+      &quot;attributes&quot;: [
+        &quot;kind: string&quot;,
+        &quot;title: string&quot;,
+        &quot;notes: string[]&quot;
+      ],
+      &quot;methods&quot;: [
+        &quot;validate(): string[]&quot;
+      ],
+      &quot;detail&quot;: &quot;The JSON object authored by the subagent.&quot;
+    }
+  ],
+  &quot;relationships&quot;: [
+    {
+      &quot;from&quot;: &quot;Kind&quot;,
+      &quot;to&quot;: &quot;Renderer&quot;,
+      &quot;type&quot;: &quot;realization&quot;
+    },
+    {
+      &quot;from&quot;: &quot;FlowKind&quot;,
+      &quot;to&quot;: &quot;Kind&quot;,
+      &quot;type&quot;: &quot;inheritance&quot;
+    },
+    {
+      &quot;from&quot;: &quot;GraphKind&quot;,
+      &quot;to&quot;: &quot;Kind&quot;,
+      &quot;type&quot;: &quot;inheritance&quot;
+    },
+    {
+      &quot;from&quot;: &quot;TreemapKind&quot;,
+      &quot;to&quot;: &quot;Kind&quot;,
+      &quot;type&quot;: &quot;inheritance&quot;
+    },
+    {
+      &quot;from&quot;: &quot;Registry&quot;,
+      &quot;to&quot;: &quot;Kind&quot;,
+      &quot;type&quot;: &quot;composition&quot;,
+      &quot;label&quot;: &quot;renders&quot;,
+      &quot;fromMultiplicity&quot;: &quot;1&quot;,
+      &quot;toMultiplicity&quot;: &quot;0..*&quot;
+    },
+    {
+      &quot;from&quot;: &quot;Registry&quot;,
+      &quot;to&quot;: &quot;Spec&quot;,
+      &quot;type&quot;: &quot;association&quot;,
+      &quot;label&quot;: &quot;dispatches&quot;,
+      &quot;fromMultiplicity&quot;: &quot;1&quot;,
+      &quot;toMultiplicity&quot;: &quot;1&quot;,
+      &quot;navigable&quot;: true
+    },
+    {
+      &quot;from&quot;: &quot;Kind&quot;,
+      &quot;to&quot;: &quot;Spec&quot;,
+      &quot;type&quot;: &quot;dependency&quot;,
+      &quot;label&quot;: &quot;reads&quot;
+    }
+  ],
+  &quot;notes&quot;: [
+    &quot;Relationship arrows: hollow triangle = inheritance/realization, filled diamond = composition, open arrow = dependency/navigable association.&quot;,
+    &quot;Layout is layered: parents and owners above children and parts.&quot;
+  ]
+}</pre>
+</details>
+</main>
+<script type="application/json" id="codeviz-spec">{"kind":"uml-class","title":"codeviz renderer classes","subtitle":"Illustrative class model for a kind registry: interface, abstract base, concrete kinds.","classes":[{"id":"Renderer","label":"Renderer","stereotype":"interface","methods":["render(spec, ctx): Artifact"],"detail":"One callable per visual kind."},{"id":"Registry","label":"KindRegistry","attributes":["renderers: Map\u003cKind>"],"methods":["register(kind: Kind)","dispatch(spec: Spec)"],"detail":"Owns the kind instances and routes a validated spec."},{"id":"Kind","label":"Kind","stereotype":"abstract","abstract":true,"attributes":["name: string"],"methods":["render(spec, ctx): Artifact"]},{"id":"FlowKind","label":"FlowKind","methods":["render(spec, ctx): Artifact"]},{"id":"GraphKind","label":"GraphKind","methods":["render(spec, ctx): Artifact"]},{"id":"TreemapKind","label":"TreemapKind","methods":["render(spec, ctx): Artifact"]},{"id":"Spec","label":"Spec","attributes":["kind: string","title: string","notes: string[]"],"methods":["validate(): string[]"],"detail":"The JSON object authored by the subagent."}],"relationships":[{"from":"Kind","to":"Renderer","type":"realization"},{"from":"FlowKind","to":"Kind","type":"inheritance"},{"from":"GraphKind","to":"Kind","type":"inheritance"},{"from":"TreemapKind","to":"Kind","type":"inheritance"},{"from":"Registry","to":"Kind","type":"composition","label":"renders","fromMultiplicity":"1","toMultiplicity":"0..*"},{"from":"Registry","to":"Spec","type":"association","label":"dispatches","fromMultiplicity":"1","toMultiplicity":"1","navigable":true},{"from":"Kind","to":"Spec","type":"dependency","label":"reads"}],"notes":["Relationship arrows: hollow triangle = inheritance/realization, filled diamond = composition, open arrow = dependency/navigable association.","Layout is layered: parents and owners above children and parts."]}</script>
+<script>(function(){
+  var root = document.documentElement;
+  var btn = document.getElementById('motion');
+  if (btn) btn.addEventListener('click', function(){
+    var turnedOff = root.getAttribute('data-motion') === 'off';
+    root.setAttribute('data-motion', turnedOff ? 'on' : 'off');
+    btn.textContent = 'motion: ' + (turnedOff ? 'on' : 'off');
+  });
+  function highlight(id, on) {
+    var svg = document.querySelector('svg[data-graph]');
+    if (!svg) return;
+    svg.classList.toggle('has-focus', on);
+    var keep = new Set();
+    if (on) keep.add(id);
+    svg.querySelectorAll('.edge').forEach(function(e){
+      var hot = on && (e.getAttribute('data-source') === id || e.getAttribute('data-target') === id);
+      e.classList.toggle('is-hot', hot);
+      e.classList.toggle('is-dim', on && !hot);
+      if (hot) { keep.add(e.getAttribute('data-source')); keep.add(e.getAttribute('data-target')); }
+    });
+    svg.querySelectorAll('.node').forEach(function(n){
+      var id2 = n.getAttribute('data-node');
+      n.classList.toggle('is-hot', on && id2 === id);
+      n.classList.toggle('is-adjacent', on && keep.has(id2) && id2 !== id);
+      n.classList.toggle('is-dim', on && !keep.has(id2));
+    });
+  }
+  document.querySelectorAll('[data-node]').forEach(function(node){
+    node.addEventListener('pointerenter', function(){ highlight(node.getAttribute('data-node'), true); });
+    node.addEventListener('pointerleave', function(){ highlight(node.getAttribute('data-node'), false); });
+  });
+})();</script>
+</body>
+</html>

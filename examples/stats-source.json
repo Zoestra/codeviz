@@ -1,0 +1,62 @@
+{
+  "kind": "stats",
+  "title": "codeviz at a glance",
+  "subtitle": "KPI tiles with a sparkline of per-file line counts.",
+  "items": [
+    {
+      "label": "source lines",
+      "value": 2549,
+      "unit": "LOC",
+      "detail": "16 files, zero npm dependencies",
+      "spark": [
+        25,
+        28,
+        48,
+        51,
+        52,
+        57,
+        66,
+        82,
+        159,
+        175,
+        188,
+        220,
+        243,
+        269,
+        359,
+        527
+      ]
+    },
+    {
+      "label": "visual kinds",
+      "value": 8,
+      "unit": "kinds",
+      "detail": "flow, graph, bars, treemap, stats, timeline, uml-class, uml-sequence"
+    },
+    {
+      "label": "colorways",
+      "value": 4,
+      "unit": "themes",
+      "detail": "daemon-mk2, neon, amber, magenta"
+    },
+    {
+      "label": "runtime deps",
+      "value": 0,
+      "unit": "packages",
+      "detail": "Node 20+ standard library only"
+    },
+    {
+      "label": "determinism",
+      "value": "byte-stable",
+      "detail": "spec hash names the file"
+    },
+    {
+      "label": "validation",
+      "value": "strict",
+      "detail": "unknown fields rejected with paths"
+    }
+  ],
+  "notes": [
+    "Sparkline is chronological only by your own array order."
+  ]
+}

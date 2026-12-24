@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en" data-theme="daemon-mk2" data-motion="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>codeviz module graph</title>
+<meta name="description" content="codeviz module graph. Generated from the real import edges. Force layout is seeded, so this picture is stable. (graph diagram)">
+<style>:root{
+  --bg:#040a10;--bg2:#14101f;--fg:#c6f1f6;--muted:#7fbdc7;--dim:#355d65;
+  --accent:#5df4fe;--accent2:#1ac5b0;--accent3:#e455ae;
+  --warn:#fdf500;--bad:#fb3048;--violet:#9370db;--grid:rgba(93,244,254,.05);
+  --c-green:#28c775;--c-cyan:#5df4fe;--c-magenta:#e455ae;
+  --c-amber:#fdf500;--c-red:#fb3048;--c-violet:#9370db;
+  --font:"FiraCode Nerd Font Mono","Fira Code",ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--bg);color-scheme:dark}
+body{
+  margin:0;min-height:100vh;color:var(--fg);font-family:var(--font);line-height:1.45;
+  background:
+    radial-gradient(1100px 520px at 50% -10%, color-mix(in srgb,var(--accent) 9%, transparent), transparent 62%),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+    linear-gradient(90deg,var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+.scanlines{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.42;
+  background:repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.17) 2px 3px)}
+.vignette{position:fixed;inset:0;pointer-events:none;z-index:49;box-shadow:inset 0 0 190px rgba(0,0,0,.85)}
+.wrap{max-width:1180px;margin:0 auto;padding:34px 24px 46px;position:relative;z-index:1}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--accent)}
+.eyebrow::before{content:"";display:inline-block;width:22px;height:2px;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.eyebrow .sep{color:var(--dim)}
+h1{font-size:clamp(21px,3vw,30px);line-height:1.2;letter-spacing:.02em;margin:12px 0 6px;font-weight:700;
+  text-shadow:0 0 22px color-mix(in srgb,var(--accent) 35%, transparent)}
+.sub{color:var(--muted);font-size:14px;margin:0 0 18px;max-width:82ch;white-space:pre-wrap}
+.btn{flex:none;background:transparent;border:1px solid color-mix(in srgb,var(--accent) 30%, var(--dim));color:var(--muted);
+  font:inherit;font-size:10px;letter-spacing:.16em;text-transform:uppercase;padding:7px 11px;cursor:pointer;margin-top:6px}
+.btn:hover{color:var(--accent);border-color:var(--accent);box-shadow:0 0 14px color-mix(in srgb,var(--accent) 25%, transparent)}
+.panel{position:relative;margin-top:10px;padding:22px;
+  border:1px solid color-mix(in srgb,var(--accent) 26%, transparent);
+  background:linear-gradient(180deg, color-mix(in srgb,var(--bg2) 92%, transparent), color-mix(in srgb,var(--bg) 94%, transparent));
+  box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 0 44px color-mix(in srgb,var(--accent) 7%, transparent),
+    inset 0 0 70px color-mix(in srgb,var(--accent) 3%, transparent);
+  clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+.panel::before{content:"";position:absolute;inset:5px;pointer-events:none;
+  border:1px solid color-mix(in srgb,var(--accent) 10%, transparent);
+  clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))}
+.notes{margin-top:14px;display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:11px}
+.notes span::before{content:"\25B8 ";color:var(--accent)}
+.foot{margin-top:16px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  color:var(--dim);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+.spec{margin-top:16px;font-size:11px;color:var(--muted)}
+.spec summary{cursor:pointer;letter-spacing:.16em;text-transform:uppercase;font-size:10px;color:var(--dim)}
+.spec summary:hover{color:var(--accent)}
+.spec pre{margin:8px 0 0;max-height:360px;overflow:auto;background:#020507;border:1px solid rgba(255,255,255,.06);
+  padding:12px;color:#9fd0b6;font-size:11px;line-height:1.5}
+svg{font-family:var(--font)}
+svg[data-graph]{display:block;width:100%;height:auto;overflow:visible}
+
+/* nodes + edges -------------------------------------------------------- */
+.node{cursor:pointer;animation:nodeIn .45s ease backwards;animation-delay:calc(var(--i) * 38ms)}
+.node .shape{fill:color-mix(in srgb,var(--accent) 8%, transparent);stroke:var(--accent);stroke-width:1.25;
+  filter:url(#glow);transition:fill .18s, stroke-width .18s}
+.node:hover .shape{fill:color-mix(in srgb,var(--accent) 18%, transparent);stroke-width:1.9}
+.node .nlabel{fill:var(--fg);font-size:13px;font-weight:600;pointer-events:none}
+.node .ndetail{fill:var(--muted);font-size:10.5px;pointer-events:none}
+.node.kind-decision .shape{fill:color-mix(in srgb,var(--warn) 9%, transparent);stroke:var(--warn)}
+.node.kind-decision .nlabel{fill:#ffe7b3}
+.node.kind-io .shape{fill:color-mix(in srgb,var(--accent2) 8%, transparent);stroke:var(--accent2)}
+.node.kind-code .shape{fill:color-mix(in srgb,var(--violet) 9%, transparent);stroke:var(--violet)}
+.node.kind-start .shape,.node.kind-end .shape{fill:color-mix(in srgb,var(--accent3) 10%, transparent);stroke:var(--accent3);stroke-width:1.6}
+.node.kind-end .nlabel{letter-spacing:.06em}
+.edge{fill:none;stroke:var(--accent);stroke-width:1.3;stroke-dasharray:1;stroke-dashoffset:0;
+  animation:draw .9s ease backwards;animation-delay:calc(.18s + var(--i) * 55ms);transition:opacity .18s, stroke-width .18s}
+.edge.e-yes{stroke:var(--accent)}
+.edge.e-no{stroke:var(--warn)}
+.edge.e-error{stroke:var(--bad)}
+.edge.e-back{stroke:var(--accent2)}
+.elabel{fill:var(--muted);font-size:10.5px;letter-spacing:.04em}
+.elabel-bg{fill:var(--bg);opacity:.88}
+.graph-legend{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 12px;font-size:11px;color:var(--muted)}
+.graph-legend .lg{display:inline-flex;align-items:center;gap:6px}
+.graph-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gc,var(--accent));box-shadow:0 0 8px var(--gc,var(--accent))}
+.graph-svg .node .shape{fill:color-mix(in srgb,var(--gc,var(--accent)) 14%, transparent);stroke:var(--gc,var(--accent))}
+.graph-svg .node .nlabel{font-size:12px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+
+/* UML class ------------------------------------------------------------ */
+.uml-rel.rel-association{stroke:var(--accent)}
+.uml-rel.rel-inheritance{stroke:var(--accent)}
+.uml-rel.rel-realization{stroke:var(--accent2)}
+.uml-rel.rel-composition{stroke:var(--accent3)}
+.uml-rel.rel-aggregation{stroke:var(--warn)}
+.uml-rel.rel-dependency{stroke:var(--muted)}
+.uml-dashed{stroke-dasharray:6 5;animation:none !important}
+.uml-box .shape{fill:color-mix(in srgb,var(--accent) 5%, transparent);stroke:var(--accent)}
+.uml-box .uml-head{fill:color-mix(in srgb,var(--accent) 13%, transparent)}
+.uml-box .uml-name{fill:var(--fg);font-size:13px;font-weight:700}
+.uml-box .uml-name.abstract{font-style:italic}
+.uml-box .uml-stereo{fill:var(--muted);font-size:10px;letter-spacing:.04em}
+.uml-box .uml-member{fill:var(--muted);font-size:11px}
+.uml-box .uml-sep{stroke:color-mix(in srgb,var(--accent) 32%, transparent);stroke-width:1}
+.uml-mult{fill:var(--muted);font-size:10.5px;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+
+/* UML sequence --------------------------------------------------------- */
+.seq-lifeline{fill:none;stroke:var(--gc,var(--dim));opacity:.4;stroke-width:1.1;stroke-dasharray:4 6}
+.seq-msg{stroke:var(--accent);stroke-width:1.5}
+.seq-msg.return{stroke:var(--accent2);stroke-dasharray:6 4;animation:none !important}
+.seq-msg-label{fill:var(--fg);font-size:11.5px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;
+  animation:rise .4s ease backwards;animation-delay:calc(.2s + var(--i) * 55ms)}
+.seq-head .seq-box{fill:color-mix(in srgb,var(--gc,var(--accent)) 9%, transparent);stroke:var(--gc,var(--accent));filter:url(#glow)}
+.seq-head .seq-name{fill:var(--fg);font-size:13px;font-weight:700}
+.seq-head .seq-kind{fill:var(--muted);font-size:10px;letter-spacing:.05em}
+.seq-frame-border{fill:none;stroke:var(--accent2);stroke-width:1;stroke-dasharray:6 4;opacity:.75}
+.seq-frame-tab{fill:color-mix(in srgb,var(--accent2) 16%, var(--bg));stroke:var(--accent2);stroke-width:1}
+.seq-frame-title{fill:var(--accent2);font-size:10.5px;font-weight:700;letter-spacing:.05em}
+svg[data-graph].has-focus .edge.is-dim{opacity:.07}
+svg[data-graph].has-focus .edge.is-hot{opacity:1;stroke-width:2.2}
+svg[data-graph].has-focus .node.is-dim{opacity:.16}
+svg[data-graph].has-focus .node.is-hot .shape{stroke-width:2.3;fill:color-mix(in srgb,var(--accent) 20%, transparent)}
+svg[data-graph].has-focus .node.is-adjacent .shape{stroke-width:1.8}
+.graph-legend text{fill:var(--muted);font-size:10.5px}
+.graph-legend rect{stroke-width:1}
+
+/* bars ----------------------------------------------------------------- */
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar-row{display:grid;grid-template-columns:minmax(110px,25%) 1fr minmax(72px,auto);gap:14px;align-items:center}
+.bar-label{font-size:13px;color:var(--fg);overflow-wrap:anywhere}
+.bar-detail{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+.bar-track{height:20px;background:rgba(255,255,255,.028);border:1px solid rgba(255,255,255,.08);position:relative;overflow:hidden}
+.bar-track::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg, transparent 0 9.8%, rgba(255,255,255,.05) 9.8% 10%)}
+.bar-fill{height:100%;width:var(--w);background:linear-gradient(90deg, color-mix(in srgb,var(--bc,var(--accent)) 45%, transparent), var(--bc,var(--accent)));
+  box-shadow:0 0 16px color-mix(in srgb,var(--bc,var(--accent)) 45%, transparent);position:relative;
+  animation:grow .85s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i) * 70ms)}
+.bar-fill::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg, rgba(0,0,0,.25) 0 2px, transparent 2px 6px)}
+.bar-row:hover .bar-fill{filter:brightness(1.3)}
+.bar-val{text-align:right;font-size:13px;color:var(--fg);white-space:nowrap}
+.c-green{--bc:var(--c-green)}.c-cyan{--bc:var(--c-cyan)}.c-magenta{--bc:var(--c-magenta)}
+.c-amber{--bc:var(--c-amber)}.c-red{--bc:var(--c-red)}.c-violet{--bc:var(--c-violet)}
+
+/* stats ---------------------------------------------------------------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.stat{position:relative;overflow:hidden;padding:14px 16px 12px;background:linear-gradient(160deg, color-mix(in srgb,var(--accent) 6%, transparent), transparent 70%);
+  border:1px solid rgba(255,255,255,.08);animation:rise .5s ease backwards;animation-delay:calc(var(--i) * 60ms)}
+.stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.stat-label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.stat-value{font-size:27px;font-weight:700;line-height:1.15;margin-top:5px;color:var(--fg);text-shadow:0 0 18px color-mix(in srgb,var(--accent) 35%, transparent);overflow-wrap:anywhere}
+.stat-value.long{font-size:19px}
+.stat-value small{font-size:13px;font-weight:400;color:var(--muted);margin-left:4px;text-shadow:none}
+.stat-delta{font-size:11px;margin-top:4px}.stat-delta.up{color:var(--accent)}.stat-delta.down{color:var(--bad)}.stat-delta.flat{color:var(--muted)}
+.stat-detail{font-size:11px;color:var(--muted);margin-top:5px;white-space:pre-wrap}
+.stat-spark{display:block;width:100%;height:34px;margin-top:9px;overflow:visible}
+.stat-spark polyline{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:1;stroke-dashoffset:0;animation:draw .9s ease backwards;animation-delay:calc(.25s + var(--i) * 60ms)}
+.stat-spark path{fill:color-mix(in srgb,var(--accent) 16%, transparent)}
+
+/* timeline ------------------------------------------------------------- */
+.timeline{display:flex;flex-direction:column}
+.tl-item{display:grid;grid-template-columns:104px 22px 1fr;gap:10px;padding:9px 0;animation:rise .5s ease backwards;animation-delay:calc(var(--i) * 65ms)}
+.tl-time{font-size:11px;color:var(--muted);text-align:right;padding-top:3px;white-space:nowrap}
+.tl-rail{position:relative}
+.tl-rail::before{content:"";position:absolute;left:50%;top:0;bottom:-9px;width:1px;transform:translateX(-50%);
+  background:linear-gradient(var(--dim), color-mix(in srgb,var(--accent) 70%, var(--dim)) 45%, var(--dim))}
+.tl-item:last-child .tl-rail::before{bottom:52%}
+.tl-dot{position:absolute;left:50%;top:4px;width:9px;height:9px;border-radius:50%;transform:translateX(-50%);background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.tl-label{font-size:13px;color:var(--fg)}
+.tl-detail{font-size:11px;color:var(--muted);margin-top:2px;white-space:pre-wrap}
+.tl-item.k-ok .tl-dot{background:var(--accent)}
+.tl-item.k-warn .tl-dot{background:var(--warn);box-shadow:0 0 12px var(--warn)}
+.tl-item.k-error .tl-dot{background:var(--bad);box-shadow:0 0 12px var(--bad)}
+.tl-item.k-start .tl-dot{background:var(--accent2);box-shadow:0 0 12px var(--accent2)}
+.tl-item.k-end .tl-dot{background:var(--accent3);box-shadow:0 0 12px var(--accent3)}
+
+/* treemap -------------------------------------------------------------- */
+.tm-svg{display:block;width:100%;height:auto}
+.tm-cell{animation:tmIn .5s ease backwards;animation-delay:calc(var(--i) * 14ms)}
+.tm-cell:hover{filter:brightness(1.3)}
+.tm-leaf-label{fill:var(--fg);font-size:12px;font-weight:600;pointer-events:none}
+.tm-leaf-val{fill:var(--muted);font-size:10.5px;pointer-events:none}
+.tm-group-label{fill:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase;pointer-events:none}
+.tm-frame{fill:none;stroke:color-mix(in srgb,var(--accent) 35%, transparent);stroke-width:1}
+
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes nodeIn{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@keyframes grow{from{width:0}to{width:var(--w)}}
+@keyframes tmIn{from{opacity:0}to{opacity:1}}
+
+@media (prefers-reduced-motion: reduce){*{animation:none !important}}
+html[data-motion="off"] *{animation:none !important}
+
+@media (max-width:680px){
+  .wrap{padding:22px 14px 34px}
+  .panel{padding:14px}
+  .bar-row{grid-template-columns:1fr;gap:6px}
+  .bar-val{text-align:left}
+  .tl-item{grid-template-columns:74px 18px 1fr}
+}
+
+/* Daemon MK2 structural skin: maroon surfaces, cyan phosphor, red warning rails. */
+body{
+  background:
+    radial-gradient(1100px 700px at 8% -10%, rgba(51,19,25,.92), transparent 62%),
+    radial-gradient(900px 640px at 102% 108%, rgba(12,58,62,.42), transparent 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/32px 32px,
+    linear-gradient(180deg,#1a0c12 0%,#210e15 55%,#180a10 100%);
+  text-shadow:0 0 14px rgba(93,244,254,.08);
+}
+body::before{
+  content:"";position:fixed;inset:0 0 auto;height:2px;z-index:60;pointer-events:none;
+  background:linear-gradient(90deg,transparent 0%,#fb3048 12%,#ff5048 26%,#5df4fe 50%,#ff5048 74%,#fb3048 88%,transparent 100%);
+  box-shadow:0 0 14px rgba(251,48,72,.6);
+  animation:mk2-rail 7s ease-in-out infinite;
+}
+.scanlines{opacity:.55;background:repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 4px)}
+.vignette{box-shadow:inset 0 0 190px rgba(0,0,0,.55)}
+h1{font-family:'Orbitron','Rajdhani',var(--font);letter-spacing:.04em;color:#5df4fe;text-shadow:0 0 18px rgba(93,244,254,.28)}
+.panel{border-color:rgba(251,49,72,.55);
+  background:linear-gradient(180deg, rgba(20,16,31,.94), rgba(10,7,16,.94));
+  box-shadow:0 0 0 .5px rgba(251,49,72,.45),0 14px 48px -22px rgba(251,48,72,.75),inset 0 0 36px rgba(93,244,254,.06);
+}
+.panel::before{border-color:rgba(93,244,254,.12)}
+.btn:hover{color:#fb3048;border-color:#fb3048;box-shadow:0 0 14px rgba(251,48,72,.3)}
+.spec pre{border-color:rgba(93,244,254,.18);box-shadow:inset 3px 0 0 var(--bad),0 0 24px -12px rgba(251,48,72,.6)}
+::selection{background:#355d65;color:#eafeff;text-shadow:none}
+@keyframes mk2-rail{0%,100%{opacity:.72}50%{opacity:1}}
+html[data-motion="off"] body::before{animation:none !important}
+@media (prefers-reduced-motion: reduce){body::before{animation:none !important}}
+</style>
+</head>
+<body>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<main class="wrap">
+<header class="hdr">
+  <div>
+    <div class="eyebrow"><span>codeviz</span><span class="sep">//</span><span>graph</span><span class="sep">//</span><span>daemon-mk2</span></div>
+    <h1>codeviz module graph</h1>
+    <p class="sub">Generated from the real import edges. Force layout is seeded, so this picture is stable.</p>
+  </div>
+  <button class="btn" id="motion" type="button">motion: on</button>
+</header>
+<section class="panel" aria-label="codeviz module graph. Generated from the real import edges. Force layout is seeded, so this picture is stable. (graph diagram)">
+<div class="graph-legend" aria-hidden="true"><span class="lg" style="--gc:var(--c-green)"><i></i>entry</span><span class="lg" style="--gc:var(--c-cyan)"><i></i>core</span><span class="lg" style="--gc:var(--c-magenta)"><i></i>chrome</span><span class="lg" style="--gc:var(--c-amber)"><i></i>kinds</span></div><svg data-graph class="graph-svg" viewBox="0 0 960 620" role="img" aria-label="codeviz module graph. Generated from the real import edges. Force layout is seeded, so this picture is stable. (graph diagram)" preserveAspectRatio="xMidYMid meet"><defs><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><marker id="garw" viewBox="0 0 8 6" refX="7.4" refY="3" markerWidth="7" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,3 L0,6 Z" fill="var(--accent)"/></marker></defs><line class="edge" x1="674.2635164647469" y1="292.28072258648467" x2="493.47026578408054" y2="275.93972522429624" marker-end="url(#garw)" style="stroke-width:1.15px;--i:0" pathLength="1" data-edge="0" data-source="bin" data-target="render"></line><line class="edge" x1="467.1785351817337" y1="261.2307157731473" x2="344.6867565661604" y2="87.04291687765324" marker-end="url(#garw)" style="stroke-width:1.15px;--i:1" pathLength="1" data-edge="1" data-source="render" data-target="validate"></line><line class="edge" x1="489.1842874012149" y1="284.2383647993998" x2="516.4618263961637" y2="305.294738350803" marker-end="url(#garw)" style="stroke-width:1.15px;--i:2" pathLength="1" data-edge="2" data-source="render" data-target="util"></line><line class="edge" x1="461.57554333993494" y1="268.2143711049806" x2="365.84447538245075" y2="228.3737546356918" marker-end="url(#garw)" style="stroke-width:1.15px;--i:3" pathLength="1" data-edge="3" data-source="render" data-target="page"></line><line class="edge" x1="462.6251546742038" y1="266.13188424692487" x2="282.1818096368263" y2="158.1295762146731" marker-end="url(#garw)" style="stroke-width:1.15px;--i:4" pathLength="1" data-edge="4" data-source="render" data-target="theme"></line><line class="edge" x1="472.62290597926943" y1="290.0414576455336" x2="426.3768508033111" y2="479.55612208093504" marker-end="url(#garw)" style="stroke-width:1.15px;--i:5" pathLength="1" data-edge="5" data-source="render" data-target="flow"></line><line class="edge" x1="466.5719181153476" y1="287.1219373138101" x2="369.5894364648965" y2="412.1516526297744" marker-end="url(#garw)" style="stroke-width:1.15px;--i:6" pathLength="1" data-edge="6" data-source="render" data-target="graph"></line><line class="edge" x1="486.6502430147183" y1="261.95234062160375" x2="586.2567953999873" y2="140.51818599102762" marker-end="url(#garw)" style="stroke-width:1.15px;--i:7" pathLength="1" data-edge="7" data-source="render" data-target="bars"></line><line class="edge" x1="483.85477196109167" y1="288.69120220018306" x2="560.5588546781003" y2="436.51984753670894" marker-end="url(#garw)" style="stroke-width:1.15px;--i:8" pathLength="1" data-edge="8" data-source="render" data-target="treemap"></line><line class="edge" x1="478.5635218010495" y1="258.44111414187773" x2="495.24315180339795" y2="133.10388353722726" marker-end="url(#garw)" style="stroke-width:1.15px;--i:9" pathLength="1" data-edge="9" data-source="render" data-target="stats"></line><line class="edge" x1="491.3472263701787" y1="268.3196811595276" x2="649.0264950581586" y2="204.0028237647793" marker-end="url(#garw)" style="stroke-width:1.15px;--i:10" pathLength="1" data-edge="10" data-source="render" data-target="timeline"></line><line class="edge" x1="429.45144042967" y1="481.86043436677966" x2="520.3712924794135" y2="325.2196635637647" marker-end="url(#garw)" style="stroke-width:1.15px;--i:11" pathLength="1" data-edge="11" data-source="flow" data-target="util"></line><line class="edge" x1="433.9009491749804" y1="499.0927253624802" x2="497.3184857782305" y2="537.0648397497671" marker-end="url(#garw)" style="stroke-width:1.15px;--i:12" pathLength="1" data-edge="12" data-source="flow" data-target="svg"></line><line class="edge" x1="411.4663336731913" y1="497.0443067049594" x2="298.3750857726152" y2="539.2771318998896" marker-end="url(#garw)" style="stroke-width:1.15px;--i:13" pathLength="1" data-edge="13" data-source="flow" data-target="layout"></line><line class="edge" x1="371.75289716994024" y1="415.94091348509073" x2="515.8755972389071" y2="320.972030510193" marker-end="url(#garw)" style="stroke-width:1.15px;--i:14" pathLength="1" data-edge="14" data-source="graph" data-target="util"></line><line class="edge" x1="370.97589848645015" y1="430.7510582821567" x2="498.46741856082866" y2="535.4331245907208" marker-end="url(#garw)" style="stroke-width:1.15px;--i:15" pathLength="1" data-edge="15" data-source="graph" data-target="svg"></line><line class="edge" x1="354.69975150919635" y1="433.4246891095042" x2="292.87287254871524" y2="532.5456032971855" marker-end="url(#garw)" style="stroke-width:1.15px;--i:16" pathLength="1" data-edge="16" data-source="graph" data-target="layout"></line><line class="edge" x1="590.4927159597825" y1="141.80802276382363" x2="531.8200720884977" y2="300.8780718874908" marker-end="url(#garw)" style="stroke-width:1.15px;--i:17" pathLength="1" data-edge="17" data-source="bars" data-target="util"></line><line class="edge" x1="563.2547574402122" y1="436.5091586496237" x2="530.95174050491" y2="326.4970869179071" marker-end="url(#garw)" style="stroke-width:1.15px;--i:18" pathLength="1" data-edge="18" data-source="treemap" data-target="util"></line><line class="edge" x1="560.2978275914145" y1="459.1928552181196" x2="515.8978874853639" y2="532.4547450852906" marker-end="url(#garw)" style="stroke-width:1.15px;--i:19" pathLength="1" data-edge="19" data-source="treemap" data-target="svg"></line><line class="edge" x1="498.94373615707434" y1="132.07356534252366" x2="525.0749808249387" y2="300.20410744652673" marker-end="url(#garw)" style="stroke-width:1.15px;--i:20" pathLength="1" data-edge="20" data-source="stats" data-target="util"></line><line class="edge" x1="652.016985799504" y1="207.01684852715437" x2="537.4186777410329" y2="304.7821491719709" marker-end="url(#garw)" style="stroke-width:1.15px;--i:21" pathLength="1" data-edge="21" data-source="timeline" data-target="util"></line><line class="edge" x1="364.471009198496" y1="228.95351312432777" x2="515.1708109358258" y2="307.31578900877093" marker-end="url(#garw)" style="stroke-width:1.15px;--i:22" pathLength="1" data-edge="22" data-source="page" data-target="util"></line><line class="edge" x1="343.9484933827761" y1="214.98410503218108" x2="280.7850310205311" y2="160.05513497499103" marker-end="url(#garw)" style="stroke-width:1.15px;--i:23" pathLength="1" data-edge="23" data-source="page" data-target="theme"></line><line class="edge" x1="328.65279423557587" y1="85.37462488902743" x2="279.52806350794026" y2="141.071739885193" marker-end="url(#garw)" style="stroke-width:1.15px;--i:24" pathLength="1" data-edge="24" data-source="validate" data-target="theme"></line><line class="edge" x1="471.7477542544116" y1="289.8015771111426" x2="432.41945939648616" y2="418.89572490991634" marker-end="url(#garw)" style="stroke-width:1.15px;--i:25" pathLength="1" data-edge="25" data-source="render" data-target="uml-class"></line><line class="edge" x1="488.05621987119383" y1="285.5478926693839" x2="624.9598929272747" y2="416.92364452229555" marker-end="url(#garw)" style="stroke-width:1.15px;--i:26" pathLength="1" data-edge="26" data-source="render" data-target="uml-sequence"></line><line class="edge" x1="436.49271606912856" y1="422.2112970628483" x2="518.500203364556" y2="323.9102694792718" marker-end="url(#garw)" style="stroke-width:1.15px;--i:27" pathLength="1" data-edge="27" data-source="uml-class" data-target="util"></line><line class="edge" x1="435.7674749607809" y1="441.9694106934214" x2="501.0361265053238" y2="533.0275572196118" marker-end="url(#garw)" style="stroke-width:1.15px;--i:28" pathLength="1" data-edge="28" data-source="uml-class" data-target="svg"></line><line class="edge" x1="418.65705141694303" y1="439.5335323095119" x2="296.34259918512106" y2="535.6583058742341" marker-end="url(#garw)" style="stroke-width:1.15px;--i:29" pathLength="1" data-edge="29" data-source="uml-class" data-target="layout"></line><line class="edge" x1="626.0716492470887" y1="417.22692602230705" x2="536.4674081364609" y2="323.3114490266096" marker-end="url(#garw)" style="stroke-width:1.15px;--i:30" pathLength="1" data-edge="30" data-source="uml-sequence" data-target="util"></line><line class="edge" x1="625.5737228077056" y1="434.8121384290272" x2="518.7578314347468" y2="534.7754700887109" marker-end="url(#garw)" style="stroke-width:1.15px;--i:31" pathLength="1" data-edge="31" data-source="uml-sequence" data-target="svg"></line><line class="edge" x1="674.3147984468129" y1="295.4989124860096" x2="540.5479358057033" y2="311.90093239017654" marker-end="url(#garw)" style="stroke-width:1.15px;--i:32" pathLength="1" data-edge="32" data-source="bin" data-target="util"></line><g class="node" data-node="bin" style="--i:0;--gc:var(--c-green)"><title>bin/codeviz.mjs [entry] — CLI: render, validate, kinds</title><circle class="shape" cx="689.4018065086304" cy="293.64899688181265" r="13.2"/><text class="nlabel" x="689.4018065086304" y="321.84899688181264" text-anchor="middle">bin/codeviz.mjs</text></g><g class="node" data-node="render" style="--i:1;--gc:var(--c-cyan)"><title>render.mjs [core] — registry + pipeline</title><circle class="shape" cx="476.4396894847115" cy="274.4004166420523" r="14.1"/><text class="nlabel" x="476.4396894847115" y="303.5004166420523" text-anchor="middle">render.mjs</text></g><g class="node" data-node="validate" style="--i:2;--gc:var(--c-cyan)"><title>validate.mjs [core] — field-level validation errors</title><circle class="shape" cx="336.92119239906725" cy="76" r="10.5"/><text class="nlabel" x="336.92119239906725" y="101.5" text-anchor="middle">validate.mjs</text></g><g class="node" data-node="util" style="--i:3;--gc:var(--c-cyan)"><title>util.mjs [core]</title><circle class="shape" cx="527.1482904876417" cy="313.54394953864096" r="10.5"/><text class="nlabel" x="527.1482904876417" y="339.04394953864096" text-anchor="middle">util.mjs</text></g><g class="node" data-node="layout" style="--i:4;--gc:var(--c-cyan)"><title>layout.mjs [core] — cycle breaking + longest-path ranks</title><circle class="shape" cx="285.7281684838464" cy="544" r="10.5"/><text class="nlabel" x="285.7281684838464" y="569.5" text-anchor="middle">layout.mjs</text></g><g class="node" data-node="svg" style="--i:5;--gc:var(--c-cyan)"><title>svg.mjs [core]</title><circle class="shape" cx="508.90095323139394" cy="544" r="10.5"/><text class="nlabel" x="508.90095323139394" y="569.5" text-anchor="middle">svg.mjs</text></g><g class="node" data-node="page" style="--i:6;--gc:var(--c-magenta)"><title>page.mjs [chrome]</title><circle class="shape" cx="353.38075035422196" cy="223.18669781889255" r="10.5"/><text class="nlabel" x="353.38075035422196" y="248.68669781889255" text-anchor="middle">page.mjs</text></g><g class="node" data-node="theme" style="--i:7;--gc:var(--c-magenta)"><title>theme.mjs [chrome] — 4 colorways, one stylesheet</title><circle class="shape" cx="270.59819349136956" cy="151.19633476534264" r="10.5"/><text class="nlabel" x="270.59819349136956" y="176.69633476534264" text-anchor="middle">theme.mjs</text></g><g class="node" data-node="flow" style="--i:8;--gc:var(--c-amber)"><title>kinds/flow.mjs [kinds]</title><circle class="shape" cx="423.17644227390315" cy="492.67128068633866" r="10.5"/><text class="nlabel" x="423.17644227390315" y="518.1712806863386" text-anchor="middle">kinds/flow.mjs</text></g><g class="node" data-node="graph" style="--i:9;--gc:var(--c-amber)"><title>kinds/graph.mjs [kinds]</title><circle class="shape" cx="361.31521823592675" cy="422.81876623652784" r="10.5"/><text class="nlabel" x="361.31521823592675" y="448.31876623652784" text-anchor="middle">kinds/graph.mjs</text></g><g class="node" data-node="bars" style="--i:10;--gc:var(--c-amber)"><title>kinds/bars.mjs [kinds]</title><circle class="shape" cx="594.8184396642787" cy="130.08035827201797" r="10.5"/><text class="nlabel" x="594.8184396642787" y="155.58035827201797" text-anchor="middle">kinds/bars.mjs</text></g><g class="node" data-node="treemap" style="--i:11;--gc:var(--c-amber)"><title>kinds/treemap.mjs [kinds]</title><circle class="shape" cx="566.7764704191644" cy="448.5028043711664" r="10.5"/><text class="nlabel" x="566.7764704191644" y="474.0028043711664" text-anchor="middle">kinds/treemap.mjs</text></g><g class="node" data-node="stats" style="--i:12;--gc:var(--c-amber)"><title>kinds/stats.mjs [kinds]</title><circle class="shape" cx="497.02400498790496" cy="119.72185970167715" r="10.5"/><text class="nlabel" x="497.02400498790496" y="145.22185970167715" text-anchor="middle">kinds/stats.mjs</text></g><g class="node" data-node="timeline" style="--i:13;--gc:var(--c-amber)"><title>kinds/timeline.mjs [kinds]</title><circle class="shape" cx="661.526603626718" cy="198.90407040986727" r="10.5"/><text class="nlabel" x="661.526603626718" y="224.40407040986727" text-anchor="middle">kinds/timeline.mjs</text></g><g class="node" data-node="uml-class" style="--i:14;--gc:var(--c-amber)"><title>kinds/uml-class.mjs [kinds]</title><circle class="shape" cx="428.4852279921974" cy="431.80974145232125" r="10.5"/><text class="nlabel" x="428.4852279921974" y="457.30974145232125" text-anchor="middle">kinds/uml-class.mjs</text></g><g class="node" data-node="uml-sequence" style="--i:15;--gc:var(--c-amber)"><title>kinds/uml-sequence.mjs [kinds]</title><circle class="shape" cx="634.7004618848841" cy="426.2709070296854" r="10.5"/><text class="nlabel" x="634.7004618848841" y="451.7709070296854" text-anchor="middle">kinds/uml-sequence.mjs</text></g></svg>
+</section>
+<footer class="notes"><span>Layout: deterministic force — phyllotaxis start, fixed iterations, normalized bounding box.</span><span>Hover a node to isolate its edges and neighbours.</span></footer>
+<div class="foot"><span>codeviz // deterministic</span><span>spec ddc70327</span></div>
+<details class="spec">
+  <summary>agent view // spec</summary>
+  <pre>{
+  &quot;kind&quot;: &quot;graph&quot;,
+  &quot;title&quot;: &quot;codeviz module graph&quot;,
+  &quot;subtitle&quot;: &quot;Generated from the real import edges. Force layout is seeded, so this picture is stable.&quot;,
+  &quot;nodes&quot;: [
+    {
+      &quot;id&quot;: &quot;bin&quot;,
+      &quot;label&quot;: &quot;bin/codeviz.mjs&quot;,
+      &quot;group&quot;: &quot;entry&quot;,
+      &quot;size&quot;: 1.6,
+      &quot;detail&quot;: &quot;CLI: render, validate, kinds&quot;
+    },
+    {
+      &quot;id&quot;: &quot;render&quot;,
+      &quot;label&quot;: &quot;render.mjs&quot;,
+      &quot;group&quot;: &quot;core&quot;,
+      &quot;size&quot;: 1.8,
+      &quot;detail&quot;: &quot;registry + pipeline&quot;
+    },
+    {
+      &quot;id&quot;: &quot;validate&quot;,
+      &quot;label&quot;: &quot;validate.mjs&quot;,
+      &quot;group&quot;: &quot;core&quot;,
+      &quot;detail&quot;: &quot;field-level validation errors&quot;
+    },
+    {
+      &quot;id&quot;: &quot;util&quot;,
+      &quot;label&quot;: &quot;util.mjs&quot;,
+      &quot;group&quot;: &quot;core&quot;
+    },
+    {
+      &quot;id&quot;: &quot;layout&quot;,
+      &quot;label&quot;: &quot;layout.mjs&quot;,
+      &quot;group&quot;: &quot;core&quot;,
+      &quot;detail&quot;: &quot;cycle breaking + longest-path ranks&quot;
+    },
+    {
+      &quot;id&quot;: &quot;svg&quot;,
+      &quot;label&quot;: &quot;svg.mjs&quot;,
+      &quot;group&quot;: &quot;core&quot;
+    },
+    {
+      &quot;id&quot;: &quot;page&quot;,
+      &quot;label&quot;: &quot;page.mjs&quot;,
+      &quot;group&quot;: &quot;chrome&quot;
+    },
+    {
+      &quot;id&quot;: &quot;theme&quot;,
+      &quot;label&quot;: &quot;theme.mjs&quot;,
+      &quot;group&quot;: &quot;chrome&quot;,
+      &quot;detail&quot;: &quot;4 colorways, one stylesheet&quot;
+    },
+    {
+      &quot;id&quot;: &quot;flow&quot;,
+      &quot;label&quot;: &quot;kinds/flow.mjs&quot;,
+      &quot;group&quot;: &quot;kinds&quot;
+    },
+    {
+      &quot;id&quot;: &quot;graph&quot;,
+      &quot;label&quot;: &quot;kinds/graph.mjs&quot;,
+      &quot;group&quot;: &quot;kinds&quot;
+    },
+    {
+      &quot;id&quot;: &quot;bars&quot;,
+      &quot;label&quot;: &quot;kinds/bars.mjs&quot;,
+      &quot;group&quot;: &quot;kinds&quot;
+    },
+    {
+      &quot;id&quot;: &quot;treemap&quot;,
+      &quot;label&quot;: &quot;kinds/treemap.mjs&quot;,
+      &quot;group&quot;: &quot;kinds&quot;
+    },
+    {
+      &quot;id&quot;: &quot;stats&quot;,
+      &quot;label&quot;: &quot;kinds/stats.mjs&quot;,
+      &quot;group&quot;: &quot;kinds&quot;
+    },
+    {
+      &quot;id&quot;: &quot;timeline&quot;,
+      &quot;label&quot;: &quot;kinds/timeline.mjs&quot;,
+      &quot;group&quot;: &quot;kinds&quot;
+    },
+    {
+      &quot;id&quot;: &quot;uml-class&quot;,
+      &quot;label&quot;: &quot;kinds/uml-class.mjs&quot;,
+      &quot;group&quot;: &quot;kinds&quot;
+    },
+    {
+      &quot;id&quot;: &quot;uml-sequence&quot;,
+      &quot;label&quot;: &quot;kinds/uml-sequence.mjs&quot;,
+      &quot;group&quot;: &quot;kinds&quot;
+    }
+  ],
+  &quot;edges&quot;: [
+    {
+      &quot;from&quot;: &quot;bin&quot;,
+      &quot;to&quot;: &quot;render&quot;
+    },
+    {
+      &quot;from&quot;: &quot;render&quot;,
+      &quot;to&quot;: &quot;validate&quot;
+    },
+    {
+      &quot;from&quot;: &quot;render&quot;,
+      &quot;to&quot;: &quot;util&quot;
+    },
+    {
+      &quot;from&quot;: &quot;render&quot;,
+      &quot;to&quot;: &quot;page&quot;
+    },
+    {
+      &quot;from&quot;: &quot;render&quot;,
+      &quot;to&quot;: &quot;theme&quot;
+    },
+    {
+      &quot;from&quot;: &quot;render&quot;,
+      &quot;to&quot;: &quot;flow&quot;
+    },
+    {
+      &quot;from&quot;: &quot;render&quot;,
+      &quot;to&quot;: &quot;graph&quot;
+    },
+    {
+      &quot;from&quot;: &quot;render&quot;,
+      &quot;to&quot;: &quot;bars&quot;
+    },
+    {
+      &quot;from&quot;: &quot;render&quot;,
+      &quot;to&quot;: &quot;treemap&quot;
+    },
+    {
+      &quot;from&quot;: &quot;render&quot;,
+      &quot;to&quot;: &quot;stats&quot;
+    },
+    {
+      &quot;from&quot;: &quot;render&quot;,
+      &quot;to&quot;: &quot;timeline&quot;
+    },
+    {
+      &quot;from&quot;: &quot;flow&quot;,
+      &quot;to&quot;: &quot;util&quot;
+    },
+    {
+      &quot;from&quot;: &quot;flow&quot;,
+      &quot;to&quot;: &quot;svg&quot;
+    },
+    {
+      &quot;from&quot;: &quot;flow&quot;,
+      &quot;to&quot;: &quot;layout&quot;
+    },
+    {
+      &quot;from&quot;: &quot;graph&quot;,
+      &quot;to&quot;: &quot;util&quot;
+    },
+    {
+      &quot;from&quot;: &quot;graph&quot;,
+      &quot;to&quot;: &quot;svg&quot;
+    },
+    {
+      &quot;from&quot;: &quot;graph&quot;,
+      &quot;to&quot;: &quot;layout&quot;
+    },
+    {
+      &quot;from&quot;: &quot;bars&quot;,
+      &quot;to&quot;: &quot;util&quot;
+    },
+    {
+      &quot;from&quot;: &quot;treemap&quot;,
+      &quot;to&quot;: &quot;util&quot;
+    },
+    {
+      &quot;from&quot;: &quot;treemap&quot;,
+      &quot;to&quot;: &quot;svg&quot;
+    },
+    {
+      &quot;from&quot;: &quot;stats&quot;,
+      &quot;to&quot;: &quot;util&quot;
+    },
+    {
+      &quot;from&quot;: &quot;timeline&quot;,
+      &quot;to&quot;: &quot;util&quot;
+    },
+    {
+      &quot;from&quot;: &quot;page&quot;,
+      &quot;to&quot;: &quot;util&quot;
+    },
+    {
+      &quot;from&quot;: &quot;page&quot;,
+      &quot;to&quot;: &quot;theme&quot;
+    },
+    {
+      &quot;from&quot;: &quot;validate&quot;,
+      &quot;to&quot;: &quot;theme&quot;
+    },
+    {
+      &quot;from&quot;: &quot;render&quot;,
+      &quot;to&quot;: &quot;uml-class&quot;
+    },
+    {
+      &quot;from&quot;: &quot;render&quot;,
+      &quot;to&quot;: &quot;uml-sequence&quot;
+    },
+    {
+      &quot;from&quot;: &quot;uml-class&quot;,
+      &quot;to&quot;: &quot;util&quot;
+    },
+    {
+      &quot;from&quot;: &quot;uml-class&quot;,
+      &quot;to&quot;: &quot;svg&quot;
+    },
+    {
+      &quot;from&quot;: &quot;uml-class&quot;,
+      &quot;to&quot;: &quot;layout&quot;
+    },
+    {
+      &quot;from&quot;: &quot;uml-sequence&quot;,
+      &quot;to&quot;: &quot;util&quot;
+    },
+    {
+      &quot;from&quot;: &quot;uml-sequence&quot;,
+      &quot;to&quot;: &quot;svg&quot;
+    },
+    {
+      &quot;from&quot;: &quot;bin&quot;,
+      &quot;to&quot;: &quot;util&quot;
+    }
+  ],
+  &quot;notes&quot;: [
+    &quot;Layout: deterministic force — phyllotaxis start, fixed iterations, normalized bounding box.&quot;,
+    &quot;Hover a node to isolate its edges and neighbours.&quot;
+  ]
+}</pre>
+</details>
+</main>
+<script type="application/json" id="codeviz-spec">{"kind":"graph","title":"codeviz module graph","subtitle":"Generated from the real import edges. Force layout is seeded, so this picture is stable.","nodes":[{"id":"bin","label":"bin/codeviz.mjs","group":"entry","size":1.6,"detail":"CLI: render, validate, kinds"},{"id":"render","label":"render.mjs","group":"core","size":1.8,"detail":"registry + pipeline"},{"id":"validate","label":"validate.mjs","group":"core","detail":"field-level validation errors"},{"id":"util","label":"util.mjs","group":"core"},{"id":"layout","label":"layout.mjs","group":"core","detail":"cycle breaking + longest-path ranks"},{"id":"svg","label":"svg.mjs","group":"core"},{"id":"page","label":"page.mjs","group":"chrome"},{"id":"theme","label":"theme.mjs","group":"chrome","detail":"4 colorways, one stylesheet"},{"id":"flow","label":"kinds/flow.mjs","group":"kinds"},{"id":"graph","label":"kinds/graph.mjs","group":"kinds"},{"id":"bars","label":"kinds/bars.mjs","group":"kinds"},{"id":"treemap","label":"kinds/treemap.mjs","group":"kinds"},{"id":"stats","label":"kinds/stats.mjs","group":"kinds"},{"id":"timeline","label":"kinds/timeline.mjs","group":"kinds"},{"id":"uml-class","label":"kinds/uml-class.mjs","group":"kinds"},{"id":"uml-sequence","label":"kinds/uml-sequence.mjs","group":"kinds"}],"edges":[{"from":"bin","to":"render"},{"from":"render","to":"validate"},{"from":"render","to":"util"},{"from":"render","to":"page"},{"from":"render","to":"theme"},{"from":"render","to":"flow"},{"from":"render","to":"graph"},{"from":"render","to":"bars"},{"from":"render","to":"treemap"},{"from":"render","to":"stats"},{"from":"render","to":"timeline"},{"from":"flow","to":"util"},{"from":"flow","to":"svg"},{"from":"flow","to":"layout"},{"from":"graph","to":"util"},{"from":"graph","to":"svg"},{"from":"graph","to":"layout"},{"from":"bars","to":"util"},{"from":"treemap","to":"util"},{"from":"treemap","to":"svg"},{"from":"stats","to":"util"},{"from":"timeline","to":"util"},{"from":"page","to":"util"},{"from":"page","to":"theme"},{"from":"validate","to":"theme"},{"from":"render","to":"uml-class"},{"from":"render","to":"uml-sequence"},{"from":"uml-class","to":"util"},{"from":"uml-class","to":"svg"},{"from":"uml-class","to":"layout"},{"from":"uml-sequence","to":"util"},{"from":"uml-sequence","to":"svg"},{"from":"bin","to":"util"}],"notes":["Layout: deterministic force — phyllotaxis start, fixed iterations, normalized bounding box.","Hover a node to isolate its edges and neighbours."]}</script>
+<script>(function(){
+  var root = document.documentElement;
+  var btn = document.getElementById('motion');
+  if (btn) btn.addEventListener('click', function(){
+    var turnedOff = root.getAttribute('data-motion') === 'off';
+    root.setAttribute('data-motion', turnedOff ? 'on' : 'off');
+    btn.textContent = 'motion: ' + (turnedOff ? 'on' : 'off');
+  });
+  function highlight(id, on) {
+    var svg = document.querySelector('svg[data-graph]');
+    if (!svg) return;
+    svg.classList.toggle('has-focus', on);
+    var keep = new Set();
+    if (on) keep.add(id);
+    svg.querySelectorAll('.edge').forEach(function(e){
+      var hot = on && (e.getAttribute('data-source') === id || e.getAttribute('data-target') === id);
+      e.classList.toggle('is-hot', hot);
+      e.classList.toggle('is-dim', on && !hot);
+      if (hot) { keep.add(e.getAttribute('data-source')); keep.add(e.getAttribute('data-target')); }
+    });
+    svg.querySelectorAll('.node').forEach(function(n){
+      var id2 = n.getAttribute('data-node');
+      n.classList.toggle('is-hot', on && id2 === id);
+      n.classList.toggle('is-adjacent', on && keep.has(id2) && id2 !== id);
+      n.classList.toggle('is-dim', on && !keep.has(id2));
+    });
+  }
+  document.querySelectorAll('[data-node]').forEach(function(node){
+    node.addEventListener('pointerenter', function(){ highlight(node.getAttribute('data-node'), true); });
+    node.addEventListener('pointerleave', function(){ highlight(node.getAttribute('data-node'), false); });
+  });
+})();</script>
+</body>
+</html>

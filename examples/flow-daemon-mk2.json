@@ -1,0 +1,83 @@
+{
+  "kind": "flow",
+  "title": "How a codeviz spec becomes an artifact",
+  "subtitle": "The same deterministic pass, wearing the Daemon MK2 skin.",
+  "theme": "daemon-mk2",
+  "nodes": [
+    {
+      "id": "in",
+      "label": "spec.json",
+      "kind": "start",
+      "detail": "agent-authored JSON"
+    },
+    {
+      "id": "parse",
+      "label": "Parse + validate",
+      "kind": "step",
+      "detail": "lib/validate.mjs"
+    },
+    {
+      "id": "ok",
+      "label": "Valid?",
+      "kind": "decision"
+    },
+    {
+      "id": "fail",
+      "label": "Reject with field errors",
+      "kind": "end",
+      "detail": "exit 1"
+    },
+    {
+      "id": "layout",
+      "label": "Layout + draw",
+      "kind": "step",
+      "detail": "flow / graph / bars / treemap / stats / timeline / uml-class / uml-sequence"
+    },
+    {
+      "id": "page",
+      "label": "Wrap in page shell",
+      "kind": "step",
+      "detail": "theme, scanlines, hover, embedded spec"
+    },
+    {
+      "id": "out",
+      "label": "Self-contained HTML",
+      "kind": "end",
+      "detail": "out/<kind>-<slug>-<hash>.html"
+    }
+  ],
+  "edges": [
+    {
+      "from": "in",
+      "to": "parse"
+    },
+    {
+      "from": "parse",
+      "to": "ok"
+    },
+    {
+      "from": "ok",
+      "to": "layout",
+      "label": "yes",
+      "kind": "yes"
+    },
+    {
+      "from": "ok",
+      "to": "fail",
+      "label": "no",
+      "kind": "no"
+    },
+    {
+      "from": "layout",
+      "to": "page"
+    },
+    {
+      "from": "page",
+      "to": "out"
+    }
+  ],
+  "notes": [
+    "Daemon MK2 palette: maroon surfaces, cyan phosphor, red warning accents.",
+    "Same spec + same renderer => same HTML bytes; only the theme differs."
+  ]
+}

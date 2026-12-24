@@ -1,0 +1,32 @@
+{
+  "kind": "uml-sequence",
+  "title": "One codeviz request",
+  "subtitle": "Sequence diagram of the two-skill delegation: the caller only sends a brief and gets an envelope back.",
+  "participants": [
+    { "id": "user", "label": "User", "kind": "actor" },
+    { "id": "primary", "label": "Primary agent" },
+    { "id": "sub", "label": "Subagent" },
+    { "id": "renderer", "label": "codeviz", "kind": "component" },
+    { "id": "fs", "label": "Filesystem", "kind": "database" }
+  ],
+  "messages": [
+    { "from": "user", "to": "primary", "label": "ask for a diagram", "kind": "sync" },
+    { "from": "primary", "to": "sub", "label": "spawn: request + data", "kind": "async" },
+    { "from": "sub", "to": "renderer", "label": "validate(spec)", "kind": "sync" },
+    { "from": "renderer", "to": "sub", "label": "ok", "kind": "return" },
+    { "from": "sub", "to": "renderer", "label": "render(spec)", "kind": "sync" },
+    { "from": "renderer", "to": "renderer", "label": "layout + paint", "kind": "sync" },
+    { "from": "renderer", "to": "fs", "label": "write artifact.html", "kind": "sync" },
+    { "from": "fs", "to": "renderer", "label": "path", "kind": "return" },
+    { "from": "renderer", "to": "sub", "label": "{path, alt, specHash}", "kind": "return" },
+    { "from": "sub", "to": "primary", "label": "report envelope", "kind": "return" },
+    { "from": "primary", "to": "user", "label": "present html", "kind": "sync" }
+  ],
+  "fragments": [
+    { "type": "loop", "label": "per artifact request", "start": 2, "end": 11 }
+  ],
+  "notes": [
+    "Solid filled arrow = sync, solid open arrow = async, dashed open arrow = return.",
+    "The loop frame shows how far the subagent's context extends: everything except the user's ask and the final present."
+  ]
+}

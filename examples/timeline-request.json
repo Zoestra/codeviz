@@ -1,0 +1,51 @@
+{
+  "kind": "timeline",
+  "title": "Lifecycle of one codeviz artifact",
+  "subtitle": "The caller spends one delegated request. Everything visual happens in the subagent.",
+  "events": [
+    {
+      "time": "step 1",
+      "label": "Primary agent hands off",
+      "detail": "One subagent call. No spec grammar in the caller's context."
+    },
+    {
+      "time": "step 2",
+      "label": "Subagent loads codeviz-author",
+      "detail": "Reads the spec fields for the chosen kind."
+    },
+    {
+      "time": "step 3",
+      "label": "Kind selected",
+      "detail": "eight kinds, including UML class and sequence diagrams",
+      "kind": "info"
+    },
+    {
+      "time": "step 4",
+      "label": "JSON spec written",
+      "detail": "Nodes, edges, labels, values. No HTML, no CSS.",
+      "kind": "info"
+    },
+    {
+      "time": "step 5",
+      "label": "Renderer validates",
+      "detail": "Unknown fields and dangling ids fail before drawing.",
+      "kind": "ok"
+    },
+    {
+      "time": "step 6",
+      "label": "Deterministic layout",
+      "detail": "Ranked flow, seeded force graph, squarified treemap, staggered CSS.",
+      "kind": "ok"
+    },
+    {
+      "time": "step 7",
+      "label": "Artifact returned",
+      "detail": "CLI prints {path, alt, kind, title, specHash}.",
+      "kind": "end"
+    }
+  ],
+  "notes": [
+    "Hover and motion are cosmetic. Turn motion off with the button; the page still works without JS.",
+    "The spec is embedded as JSON and shown in the agent-view details block."
+  ]
+}

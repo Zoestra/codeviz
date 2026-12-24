@@ -1,0 +1,12 @@
+# Local scratch produced by the codeviz skills
+.codeviz/
+.work/
+
+# Development scratch
+.chrome/
+.shots/
+.ref/
+
+# Editor / OS noise
+.DS_Store
+node_modules/
